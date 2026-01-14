@@ -173,9 +173,6 @@ class UAVTaskAllocationGA:
         random.seed(42)
         np.random.seed(42)
         
-        # 路径优化参数
-        self.use_path_optimization = True
-        
         # 数据存储
         self.drones = []
         self.tasks = []
@@ -407,38 +404,6 @@ class UAVTaskAllocationGA:
             population.append(self._create_random_chromosome())
         return population
     
-    def _optimize_task_path(self, task_list: List[int]) -> List[int]:
-        """优化任务执行路径（旅行商问题近似解）"""
-        if len(task_list) <= 2:
-            return task_list
-        
-        # 使用最近邻算法优化路径
-        unvisited = set(task_list)
-        optimized_path = []
-        
-        # 从基地开始
-        current_location = 'base'
-        
-        while unvisited:
-            # 找到距离当前位置最近的任务
-            nearest_task = None
-            min_distance = float('inf')
-            
-            for task_id in unvisited:
-                distance = self.travel_times.get((current_location, task_id), float('inf'))
-                if distance < min_distance:
-                    min_distance = distance
-                    nearest_task = task_id
-            
-            if nearest_task is None:
-                break
-            
-            optimized_path.append(nearest_task)
-            unvisited.remove(nearest_task)
-            current_location = nearest_task
-        
-        return optimized_path
-    
     def _calculate_completion_time(self, assignments: Dict[int, List[int]]) -> Tuple[float, float, int, List[str]]:
         """
         计算适应度函数所需的值
@@ -463,11 +428,8 @@ class UAVTaskAllocationGA:
             # 如果无人机有任务，计入成本
             total_cost += drone.cost
             
-            # 优化任务执行路径
-            if self.use_path_optimization:
-                optimized_task_list = self._optimize_task_path(task_list)
-            else:
-                optimized_task_list = task_list
+            # 基础版本直接按染色体顺序执行任务
+            optimized_task_list = task_list
             
             # 计算该无人机的总时间
             total_time = 0
@@ -899,10 +861,7 @@ class UAVTaskAllocationGA:
                 print(f"    任务数: {len(task_list)}")
                 
                 # 计算该无人机的总时间
-                if self.use_path_optimization:
-                    optimized_list = self._optimize_task_path(task_list)
-                else:
-                    optimized_list = task_list
+                optimized_list = task_list
                 
                 total_time = 0
                 current_location = 'base'
@@ -1061,8 +1020,6 @@ class UAVTaskAllocationGA:
         param_text += f"  时间权重(α): {self.alpha}\n"
         param_text += f"  成本权重(β): {self.beta}\n"
         param_text += f"  约束权重(γ): {self.gamma}\n"
-        param_text += f"\n路径优化: {'启用' if self.use_path_optimization else '禁用'}"
-        
         ax6.text(0.1, 0.95, param_text, transform=ax6.transAxes, 
                 verticalalignment='top', fontsize=10,
                 bbox=dict(boxstyle='round', facecolor='wheat', alpha=0.5))
@@ -1109,8 +1066,7 @@ class UAVTaskAllocationGA:
                     'alpha': self.alpha,
                     'beta': self.beta,
                     'gamma': self.gamma
-                },
-                'path_optimization': self.use_path_optimization
+                }
             },
             'problem_size': {
                 'num_drones': self.num_drones,
@@ -1201,11 +1157,7 @@ class UAVTaskAllocationGA:
                 gantt_data.append((drone_id, None, 0.0, 0.0))
                 continue
 
-            # 如果启用路径优化，使用优化路径
-            if self.use_path_optimization:
-                optimized = self._optimize_task_path(task_list)
-            else:
-                optimized = task_list
+            optimized = task_list
 
             for task_id in optimized:
                 # 飞行时间到达该任务
