@@ -168,6 +168,10 @@ class UAVTaskAllocationGA:
         self.alpha = 0.4    # 最大完成时间权重
         self.beta = 0.3     # 总花费权重
         self.gamma = 0.3    # 约束违反权重
+
+        # 固定随机种子以确保结果可重复
+        random.seed(42)
+        np.random.seed(42)
         
         # 路径优化参数
         self.use_path_optimization = True
